@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ablama Özel Sürpriz</title>
+    <style>
+        body {
+            margin: 0; height: 100vh; display: flex; justify-content: center;
+            align-items: center; background-color: #000; overflow: hidden;
+            font-family: 'Arial Black', sans-serif; cursor: pointer;
+            user-select: none; touch-action: manipulation;
+        }
+
+        #flash { position: fixed; inset: 0; pointer-events: none; z-index: 2000; opacity: 0; }
+
+        /* Daha Süslü Neon Çerçeve */
+        #border {
+            position: absolute; inset: 8px; border: 3px double #ff0055;
+            border-radius: 20px; box-shadow: 0 0 20px #ff0055, inset 0 0 20px #ff0055;
+            pointer-events: none; z-index: 1000; animation: borderAnim 4s infinite linear;
+        }
+
+        @keyframes borderAnim {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        #main-heart {
+            font-size: clamp(70px, 25vw, 130px); color: #ff0055; 
+            position: relative; z-index: 100; filter: drop-shadow(0 0 30px #ff0055);
+        }
+
+        #final-message {
+            position: absolute; display: flex; flex-wrap: wrap;
+            justify-content: center; align-content: center;
+            width: 92vw; gap: 8px; z-index: 50; pointer-events: none;
+        }
+
+        .letter-slot {
+            font-size: clamp(1.2rem, 5vw, 3.2rem); font-weight: 900;
+            color: transparent; text-transform: uppercase;
+        }
+
+        .letter-slot.filled {
+            color: #fff;
+            text-shadow: 0 0 10px #ff0055, 0 0 20px #ff69b4, 0 0 40px #ff0055;
+            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Süslü Balonlar ve Objeler */
+        .decoration {
+            position: absolute; pointer-events: none; z-index: 5;
+            animation: floatUp var(--d) ease-in forwards;
+        }
+
+        /* Arka Plan Yazıları */
+        .floating-text {
+            position: absolute; color: rgba(255, 105, 180, 0.4);
+            font-weight: bold; white-space: nowrap; pointer-events: none;
+            z-index: 4; animation: floatUp var(--d) linear forwards;
+            font-size: 14px;
+        }
+
+        @keyframes floatUp {
+            from { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+            20% { opacity: 0.7; }
+            100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+        }
+
+        .final-heart {
+            font-size: clamp(2rem, 8vw, 4rem); display: inline-block;
+            filter: drop-shadow(0 0 20px #ff0055); animation: heartBeat 0.8s infinite;
+            opacity: 0; transition: opacity 1s ease; color: #ff0055;
+        }
+
+        @keyframes heartBeat {
+            0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="flash"></div>
+    <div id="border"></div>
+    <div id="main-heart">❤️</div>
+    <div id="final-message"></div>
+
+    <script>
+        const heart = document.getElementById('main-heart');
+        const flash = document.getElementById('flash');
+        const messageContainer = document.getElementById('final-message');
+        const message = "SENİ ÇOKK SEVİYORM CANIM ABLAMMM"; 
+        let scale = 1, isExploded = false, charIndex = 0;
+
+        message.split('').forEach(char => {
+            const span = document.createElement('span');
+            span.classList.add('letter-slot');
+            if (char === ' ') {
+                span.style.width = '15px';
+                span.innerHTML = '&nbsp;';
+            } else {
+                span.textContent = char;
+            }
+            messageContainer.appendChild(span);
+        });
+
+        const finalHeart = document.createElement('span');
+        finalHeart.classList.add('final-heart');
+        finalHeart.innerHTML = ' ❤️';
+        messageContainer.appendChild(finalHeart);
+
+        const slots = document.querySelectorAll('.letter-slot');
+        const actionEvent = ('ontouchstart' in window) ? 'touchstart' : 'mousedown';
+
+        document.addEventListener(actionEvent, (e) => {
+            const x = e.touches ? e.touches[0].clientX : e.clientX;
+            const y = e.touches ? e.touches[0].clientY : e.clientY;
+
+            if (!isExploded) {
+                if (scale < 10) {
+                    scale += 1.2;
+                    heart.style.transform = `scale(${scale})`;
+                    spawnDecoration(x, y, ['✨', '⭐', '🎈'][Math.floor(Math.random()*3)]);
+                } else {
+                    triggerExplosion();
+                }
+            } else {
+                fillLetter(x, y);
+            }
+        });
+
+        function spawnDecoration(x, y, emoji) {
+            const d = document.createElement('div');
+            d.innerHTML = emoji;
+            d.style.position = 'absolute';
+            d.style.left = x + 'px';
+            d.style.top = y + 'px';
+            d.style.pointerEvents = 'none';
+            d.style.fontSize = '24px';
+            document.body.appendChild(d);
+            d.animate([
+                { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                { transform: `translate(${(Math.random()-0.5)*200}px, -200px) scale(0)`, opacity: 0 }
+            ], 1000).onfinish = () => d.remove();
+        }
+
+        function triggerExplosion() {
+            isExploded = true; heart.style.display = 'none';
+            flash.animate([
+                { backgroundColor: 'white', opacity: 0.5 },
+                { backgroundColor: '#ff0055', opacity: 0.3 },
+                { backgroundColor: 'transparent', opacity: 0 }
+            ], 600);
+
+            // Süs fırtınasını başlat
+            setInterval(spawnFloatingStuff, 400);
+        }
+
+        function spawnFloatingStuff() {
+            // Süsler (Balon, Yıldız, Çiçek)
+            const d = document.createElement('div');
+            d.classList.add('decoration');
+            d.innerHTML = ['🎈', '✨', '🌸', '🎁', '🎀'][Math.floor(Math.random()*5)];
+            d.style.left = Math.random() * 90 + 'vw';
+            d.style.fontSize = (Math.random() * 20 + 20) + 'px';
+            d.style.setProperty('--d', (Math.random() * 3 + 4) + 's');
+            document.body.appendChild(d);
+
+            // Arka plan yazısı
+            const t = document.createElement('div');
+            t.classList.add('floating-text');
+            t.innerHTML = "Seni çokk seviyorm ablammm ❤️";
+            t.style.left = Math.random() * 70 + '%';
+            t.style.setProperty('--d', (Math.random() * 2 + 5) + 's');
+            document.body.appendChild(t);
+
+            setTimeout(() => { d.remove(); t.remove(); }, 7000);
+        }
+
+        function fillLetter(x, y) {
+            while(charIndex < message.length && message[charIndex] === ' ') {
+                slots[charIndex].classList.add('filled'); charIndex++;
+            }
+
+            if(charIndex < message.length) {
+                const p = document.createElement('div');
+                p.innerHTML = '💖'; p.style.position = 'absolute';
+                p.style.left = x + 'px'; p.style.top = y + 'px';
+                p.style.fontSize = '35px'; p.style.zIndex = '200';
+                document.body.appendChild(p);
+
+                const target = slots[charIndex].getBoundingClientRect();
+                p.animate([
+                    { left: x + 'px', top: y + 'px', transform: 'scale(1)' },
+                    { left: target.left + 'px', top: target.top + 'px', transform: 'scale(1.5) rotate(360deg)' }
+                ], 500).onfinish = () => {
+                    slots[charIndex].classList.add('filled');
+                    p.remove(); charIndex++;
+                    if(charIndex === message.length) {
+                        finalHeart.style.opacity = '1';
+                        // Havai fişek kutlaması
+                        for(let i=0; i<15; i++) {
+                            setTimeout(() => spawnDecoration(Math.random()*window.innerWidth, Math.random()*window.innerHeight, '🎊'), i*100);
+                        }
+                    }
+                };
+            }
+        }
+    </script>
+</body>
+</html>
